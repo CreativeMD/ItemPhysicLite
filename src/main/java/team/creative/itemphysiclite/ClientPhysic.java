@@ -9,11 +9,12 @@ import team.creative.itemphysiclite.mixin.EntityAccessor;
 
 public class ClientPhysic {
     
-    private static final float baseMultiplier = 0.25F;
+    private static final float BASE_MULTIPLIER = 0.25F;
+    private static final float FLUID_RESISTANCE_BASE = 100;
     private static final Minecraft MC = Minecraft.getInstance();
     
     public static void calculateRotation(ItemEntity entity, ItemEntityRenderState state) {
-        float rotateBy = MC.getDeltaTracker().getRealtimeDeltaTicks() * baseMultiplier * ItemPhysicLite.CONFIG.rotateSpeed;
+        float rotateBy = MC.getDeltaTracker().getRealtimeDeltaTicks() * BASE_MULTIPLIER * ItemPhysicLite.CONFIG.rotateSpeed;
         if (MC.isPaused())
             rotateBy = 0;
         
@@ -23,62 +24,53 @@ public class ClientPhysic {
         
         boolean gui3d = ((ItemEntityRenderStateExtender) state).isBlock();
         
-        if (gui3d) {
-            if (!entity.onGround()) {
-                rotateBy *= 2;
-                Fluid fluid = ItemPhysicLite.calculateFluid(entity);
-                if (fluid == null)
-                    fluid = ItemPhysicLite.calculateFluid(entity, true);
-                if (fluid != null)
-                    rotateBy /= (1 + ItemPhysicLite.getViscosity(fluid, entity.level()));
-                
-                entity.setXRot(entity.getXRot() + rotateBy);
-            } else if (ItemPhysicLite.CONFIG.oldRotation) {
-                for (int side = 0; side < 4; side++) {
-                    double rotation = side * 90;
-                    double range = 5;
-                    if (entity.getXRot() > rotation - range && entity.getXRot() < rotation + range)
-                        entity.setXRot((float) rotation);
-                }
-                if (entity.getXRot() != 0 && entity.getXRot() != 90 && entity.getXRot() != 180 && entity.getXRot() != 270) {
-                    double Abstand0 = Math.abs(entity.getXRot());
-                    double Abstand90 = Math.abs(entity.getXRot() - 90);
-                    double Abstand180 = Math.abs(entity.getXRot() - 180);
-                    double Abstand270 = Math.abs(entity.getXRot() - 270);
-                    if (Abstand0 <= Abstand90 && Abstand0 <= Abstand180 && Abstand0 <= Abstand270)
-                        if (entity.getXRot() < 0)
-                            entity.setXRot(entity.getXRot() + rotateBy);
-                        else
-                            entity.setXRot(entity.getXRot() - rotateBy);
-                    if (Abstand90 < Abstand0 && Abstand90 <= Abstand180 && Abstand90 <= Abstand270)
-                        if (entity.getXRot() - 90 < 0)
-                            entity.setXRot(entity.getXRot() + rotateBy);
-                        else
-                            entity.setXRot(entity.getXRot() - rotateBy);
-                    if (Abstand180 < Abstand90 && Abstand180 < Abstand0 && Abstand180 <= Abstand270)
-                        if (entity.getXRot() - 180 < 0)
-                            entity.setXRot(entity.getXRot() + rotateBy);
-                        else
-                            entity.setXRot(entity.getXRot() - rotateBy);
-                    if (Abstand270 < Abstand90 && Abstand270 < Abstand180 && Abstand270 < Abstand0)
-                        if (entity.getXRot() - 270 < 0)
-                            entity.setXRot(entity.getXRot() + rotateBy);
-                        else
-                            entity.setXRot(entity.getXRot() - rotateBy);
-                        
-                }
+        if (!entity.onGround()) {
+            rotateBy *= 2;
+            Fluid fluid = ItemPhysicLite.calculateFluid(entity);
+            if (fluid == null)
+                fluid = ItemPhysicLite.calculateFluid(entity, true);
+            if (fluid != null) {
+                double m = Math.clamp(ItemPhysicLite.getViscosity(fluid, entity.level()), 0.01, 1.0);
+                float resistance = (float) -Math.log(m);
+                rotateBy *= 1.0F / (1.0F + resistance * FLUID_RESISTANCE_BASE);
             }
-        } else if (entity != null && !Double.isNaN(entity.getX()) && !Double.isNaN(entity.getY()) && !Double.isNaN(entity.getZ()) && entity.level() != null) {
-            if (entity.onGround()) {
-                if (!gui3d)
-                    entity.setXRot(0);
-            } else {
-                rotateBy *= 2;
-                Fluid fluid = ItemPhysicLite.calculateFluid(entity);
-                if (fluid != null)
-                    rotateBy /= (1 + ItemPhysicLite.getViscosity(fluid, entity.level()));
-                
-                entity.setXRot(entity.getXRot() + rotateBy);
+            
+            entity.setXRot(entity.getXRot() + rotateBy);
+        } else if (!gui3d)
+            entity.setXRot(0);
+        else if (ItemPhysicLite.CONFIG.oldRotation) {
+            for (int side = 0; side < 4; side++) {
+                double rotation = side * 90;
+                double range = 5;
+                if (entity.getXRot() > rotation - range && entity.getXRot() < rotation + range)
+                    entity.setXRot((float) rotation);
+            }
+            if (entity.getXRot() != 0 && entity.getXRot() != 90 && entity.getXRot() != 180 && entity.getXRot() != 270) {
+                double Abstand0 = Math.abs(entity.getXRot());
+                double Abstand90 = Math.abs(entity.getXRot() - 90);
+                double Abstand180 = Math.abs(entity.getXRot() - 180);
+                double Abstand270 = Math.abs(entity.getXRot() - 270);
+                if (Abstand0 <= Abstand90 && Abstand0 <= Abstand180 && Abstand0 <= Abstand270)
+                    if (entity.getXRot() < 0)
+                        entity.setXRot(entity.getXRot() + rotateBy);
+                    else
+                        entity.setXRot(entity.getXRot() - rotateBy);
+                if (Abstand90 < Abstand0 && Abstand90 <= Abstand180 && Abstand90 <= Abstand270)
+                    if (entity.getXRot() - 90 < 0)
+                        entity.setXRot(entity.getXRot() + rotateBy);
+                    else
+                        entity.setXRot(entity.getXRot() - rotateBy);
+                if (Abstand180 < Abstand90 && Abstand180 < Abstand0 && Abstand180 <= Abstand270)
+                    if (entity.getXRot() - 180 < 0)
+                        entity.setXRot(entity.getXRot() + rotateBy);
+                    else
+                        entity.setXRot(entity.getXRot() - rotateBy);
+                if (Abstand270 < Abstand90 && Abstand270 < Abstand180 && Abstand270 < Abstand0)
+                    if (entity.getXRot() - 270 < 0)
+                        entity.setXRot(entity.getXRot() + rotateBy);
+                    else
+                        entity.setXRot(entity.getXRot() - rotateBy);
+                    
             }
         }
     }

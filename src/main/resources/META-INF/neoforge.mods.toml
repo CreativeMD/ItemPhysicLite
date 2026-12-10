@@ -5,25 +5,25 @@ license="LGPL-3.0-only"
 
 [[mods]]
     modId="itemphysiclite"
-    iconFile="itemphysiclite.png"
     version="1.6.13"
     displayName="ItemPhysicLite"
     displayURL="https://modrinth.com/mod/itemphysic-lite"
     authors="CreativeMD"
     description='''Enhances the rendering of items.'''
+    iconFile="itemphysiclite.png"
     displayTest="NONE"
 
 [[dependencies.itemphysiclite]]
     modId="neoforge"
     type="required"
-    versionRange="[26.3.0.1-beta,)"
+    versionRange="[26.4.0.0-beta,)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.itemphysiclite]]
     modId="minecraft"
     type="required"
-    versionRange="[26.3,)"
+    versionRange="[26.4,)"
     ordering="NONE"
     side="BOTH"
 

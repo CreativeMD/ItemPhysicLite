@@ -147,7 +147,7 @@ public class ItemPhysicLite implements ClientLoader {
         return ((EntityAccessor) entity).getStuckSpeedMultiplier();
     }
     
-    public static float getViscosity(Fluid fluid, Level level) {
+    public static double getViscosity(Fluid fluid, Level level) {
         if (fluid == null)
             return 0;
         return CreativeCore.loader().getFluidViscosityMultiplier(fluid, level);
